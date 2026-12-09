@@ -5,6 +5,7 @@ import { RedisService } from '../../redis/redis.service';
 import { ParisEventsService } from '../../paris-events/paris-events.service';
 import { EventsCatalogService } from '../../paris-events/events-catalog.service';
 import { SitemapService } from '../../sitemap/sitemap.service';
+import { IndexNowService } from '../../indexnow/indexnow.service';
 import { setupUnitTest } from '../../test-utils/setup-unit-test';
 
 jest.mock('../../geo-zones/idf/idf.zones', () => ({
@@ -50,11 +51,19 @@ const mockParisEventsService = {
 
 const mockEventsCatalog = {
   invalidate: jest.fn(),
+  peek: jest.fn(),
+  getAll: jest.fn(),
 };
 
 const mockSitemapService = {
   invalidate: jest.fn(),
 };
+
+const mockIndexNowService = {
+  notify: jest.fn(),
+};
+
+const url = (id: string): string => `https://www.wandercity.fr/event/concert/event-${id}/${id}`;
 
 describe('IngestionService', () => {
   let service: IngestionService;
@@ -65,11 +74,14 @@ describe('IngestionService', () => {
       { provide: ParisEventsService, useValue: mockParisEventsService },
       { provide: EventsCatalogService, useValue: mockEventsCatalog },
       { provide: SitemapService, useValue: mockSitemapService },
+      { provide: IndexNowService, useValue: mockIndexNowService },
     ]);
   });
 
   beforeEach(() => {
     jest.useFakeTimers();
+    mockEventsCatalog.peek.mockReturnValue([]);
+    mockEventsCatalog.getAll.mockResolvedValue([]);
   });
 
   afterEach(() => {
@@ -101,6 +113,51 @@ describe('IngestionService', () => {
     expect(mockSitemapService.invalidate).toHaveBeenCalledTimes(1);
   });
 
+  it('notifies IndexNow with added and removed urls from the in-memory catalog', async () => {
+    mockEventsCatalog.peek.mockReturnValue([makeEvent('1'), makeEvent('2')]);
+    mockParisEventsService.fetchEventsByZone.mockResolvedValue([makeEvent('2'), makeEvent('3')]);
+    mockRedisService.setPersist.mockResolvedValue(undefined);
+    mockRedisService.rename.mockResolvedValue(undefined);
+
+    await runIngestion();
+
+    expect(mockEventsCatalog.getAll).not.toHaveBeenCalled();
+    expect(mockIndexNowService.notify).toHaveBeenCalledWith([url('3'), url('1')]);
+  });
+
+  it('reads the previous catalog from Redis once when memory is empty', async () => {
+    mockEventsCatalog.getAll.mockResolvedValue([makeEvent('1')]);
+    mockParisEventsService.fetchEventsByZone.mockResolvedValue([makeEvent('1'), makeEvent('2')]);
+    mockRedisService.setPersist.mockResolvedValue(undefined);
+    mockRedisService.rename.mockResolvedValue(undefined);
+
+    await runIngestion();
+
+    expect(mockEventsCatalog.getAll).toHaveBeenCalledTimes(1);
+    expect(mockIndexNowService.notify).toHaveBeenCalledWith([url('2')]);
+  });
+
+  it('sends nothing to IndexNow when the previous catalog is unknown', async () => {
+    mockParisEventsService.fetchEventsByZone.mockResolvedValue([makeEvent('1')]);
+    mockRedisService.setPersist.mockResolvedValue(undefined);
+    mockRedisService.rename.mockResolvedValue(undefined);
+
+    await runIngestion();
+
+    expect(mockIndexNowService.notify).toHaveBeenCalledWith([]);
+  });
+
+  it('still completes when IndexNow rejects', async () => {
+    mockEventsCatalog.peek.mockReturnValue([makeEvent('1')]);
+    mockParisEventsService.fetchEventsByZone.mockResolvedValue([makeEvent('2')]);
+    mockRedisService.setPersist.mockResolvedValue(undefined);
+    mockRedisService.rename.mockResolvedValue(undefined);
+    mockIndexNowService.notify.mockRejectedValue(new Error('down'));
+
+    await expect(runIngestion()).resolves.toBeUndefined();
+    expect(mockSitemapService.invalidate).toHaveBeenCalledTimes(1);
+  });
+
   it('does not update Redis when a zone fetch fails', async () => {
     mockParisEventsService.fetchEventsByZone.mockRejectedValue(new Error('API down'));
 
@@ -110,6 +167,7 @@ describe('IngestionService', () => {
     expect(mockRedisService.rename).not.toHaveBeenCalled();
     expect(mockEventsCatalog.invalidate).not.toHaveBeenCalled();
     expect(mockSitemapService.invalidate).not.toHaveBeenCalled();
+    expect(mockIndexNowService.notify).not.toHaveBeenCalled();
   });
 
   it('does not update Redis when a zone fetch fails with a non-Error value', async () => {
@@ -132,6 +190,7 @@ describe('IngestionService', () => {
     expect(mockRedisService.setPersist).toHaveBeenCalled();
     expect(mockEventsCatalog.invalidate).not.toHaveBeenCalled();
     expect(mockSitemapService.invalidate).not.toHaveBeenCalled();
+    expect(mockIndexNowService.notify).not.toHaveBeenCalled();
   });
 
   it('logs swap failure without throwing when Redis rename fails with a non-Error value', async () => {
