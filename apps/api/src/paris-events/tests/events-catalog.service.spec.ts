@@ -53,6 +53,11 @@ describe('EventsCatalogService', () => {
       jest.clearAllMocks();
     });
 
+    it('peek returns an empty list without reading Redis before the first load', () => {
+      expect(service.peek()).toEqual([]);
+      expect(mockRedisService.get).not.toHaveBeenCalled();
+    });
+
     it('does not keep a null first load', async () => {
       mockRedisService.get.mockResolvedValueOnce(null).mockResolvedValueOnce([eventA]);
 
@@ -82,6 +87,7 @@ describe('EventsCatalogService', () => {
       const calls = mockRedisService.get.mock.calls.length;
       await expect(service.getAll()).resolves.toEqual([eventA]);
       await expect(service.getById('a')).resolves.toEqual(eventA);
+      expect(service.peek()).toEqual([eventA]);
 
       expect(mockRedisService.get).toHaveBeenCalledTimes(calls);
     });

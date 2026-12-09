@@ -50,6 +50,11 @@ export class EventsCatalogService {
     return this.byId.get(id) ?? null;
   }
 
+  /** Copie déjà en mémoire, telle quelle. Ne lit jamais Redis : `[]` si rien n'est encore chargé. */
+  peek(): EventData[] {
+    return this.events ?? [];
+  }
+
   /** À appeler après l'ingestion. Relit Redis et ne remplace la copie que si la réponse est un tableau. */
   async invalidate(): Promise<void> {
     this.refreshDue = true;

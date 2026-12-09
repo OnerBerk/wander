@@ -18,4 +18,18 @@ export class HttpClientService {
       throw error;
     }
   }
+
+  async post<T>(url: string, body: unknown, timeoutMs: number): Promise<T> {
+    try {
+      this.logger.log(`🌍 POST ${url}`);
+      const {data} = await axios.post<T>(url, body, {timeout: timeoutMs});
+      return data;
+    } catch (error) {
+      if (error instanceof AxiosError) {
+        this.logger.error(`❌ POST ${url} failed — ${error.message}`);
+        throw new Error(`External API error: ${error.message}`);
+      }
+      throw error;
+    }
+  }
 }
