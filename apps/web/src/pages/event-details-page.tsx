@@ -1,5 +1,6 @@
 import { useEvent } from '@/api/features/events/useEvent';
 import { useRelatedEvents } from '@/api/features/events/useRelatedEvents';
+import AddToCalendar from '@/components/events/add-to-calendar';
 import RelatedEvents from '@/components/events/related-events';
 import { loadMetroStationsData } from '@/components/map/metro-geojson';
 import { metroIconByLine, rerIconByLine } from '@/components/modals/utils';
@@ -24,6 +25,17 @@ import { Link, Navigate, useLocation, useParams } from 'react-router-dom';
 import EventTagIcons from '@/components/modals/event-tag-icons';
 import SeoMetadata from '@/components/seo/seo-metadata';
 import { buildEventSeo } from '@/utils/event-seo';
+
+const priceParts = (text: string) =>
+  text.split(/(https?:\/\/\S+)/).map((part, index) =>
+    part.startsWith('http') ? (
+      <a key={index} href={part} target="_blank" rel="noopener noreferrer" className="break-all text-blue-700 underline">
+        {part}
+      </a>
+    ) : (
+      <span key={index}>{part}</span>
+    ),
+  );
 
 const lineIcons = (lines: string[], icons: Record<string, string>) => {
   if (lines.length === 0) return null;
@@ -115,7 +127,7 @@ const EventDetailsPage = () => {
   const bg = { backgroundImage: `url(${event.coverUrl})` };
   const bloc = ' bg-cover bg-center md:bg-fixed';
   const veil =
-    'relative min-h-0 flex-1 overflow-y-auto rounded-xl bg-wander-crem/17 p-4 backdrop-blur-sm scrollbar-hidden';
+    'relative min-h-0 flex-1 overflow-y-auto rounded-xl bg-wander-crem/67 p-4 backdrop-blur-sm scrollbar-hidden';
 
   return (
     <main ref={mainRef} className="bg-wander-crem flex min-h-0 flex-1 flex-col overflow-y-auto px-4 py-3">
@@ -135,7 +147,7 @@ const EventDetailsPage = () => {
       </Link>
       <div className="mx-auto w-full md:h-[80vh] md:w-[75vw] md:shrink-0" style={{ containerType: 'size' }}>
         <div className="grid w-full grid-cols-1 gap-4 md:h-[80vh] md:grid-cols-3 md:grid-rows-[minmax(0,1fr)_minmax(0,2fr)]">
-          <div className="relative flex min-h-96 flex-col overflow-hidden p-5 md:col-span-2 md:row-span-2 md:h-full md:min-h-0">
+          <div className="relative flex min-h-96 flex-col overflow-hidden p-5 md:col-span-2 md:row-span-2 md:h-full md:min-h-0 xl:p-25">
             <div className={`${bloc} absolute inset-0 brightness-150 grayscale-80`} style={bg} />
             <img src={form} alt="" className="absolute top-4 left-4 z-10 h-8 w-8 md:h-11 md:w-11" />
             <div className={veil}>
@@ -169,7 +181,7 @@ const EventDetailsPage = () => {
           </div>
           <div className="relative flex flex-col overflow-hidden p-5 md:h-full md:min-h-0">
             <div className={`${bloc} absolute inset-0 brightness-125 grayscale-20`} style={bg} />
-            <div className={`${veil} text-wander-black flex flex-col gap-3`}>
+            <div className={`${veil} text-wander-black flex flex-col gap-3 pb-20`}>
               <p className="text-lg font-bold">Infos pratiques</p>
               <p className="w-full font-bold">{event.addressName}</p>
               <a
@@ -183,12 +195,12 @@ const EventDetailsPage = () => {
               </a>
               <div
                 ref={spotMapRef}
-                className="h-28 w-full overflow-hidden rounded-xl [mask-image:linear-gradient(to_right,transparent,black_3px,black_calc(100%_-_3px),transparent),linear-gradient(to_bottom,transparent,black_3px,black_calc(100%_-_3px),transparent)] [mask-composite:intersect] [&_.maplibregl-ctrl-logo]:hidden [&_canvas]:grayscale"
+                className="h-28 w-full overflow-hidden rounded-xl mask-[linear-gradient(to_right,transparent,black_3px,black_calc(100%-3px),transparent),linear-gradient(to_bottom,transparent,black_3px,black_calc(100%-3px),transparent)] mask-intersect [&_.maplibregl-ctrl-logo]:hidden [&_canvas]:grayscale"
               />
               {price ? (
                 <p className="flex gap-2 font-bold">
                   <Ticket className="mt-0.5 h-4 w-4 shrink-0" />
-                  <span>Entrée : {price}</span>
+                  <span>Entrée : {priceParts(price)}</span>
                 </p>
               ) : null}
               <p className="flex gap-2 font-bold">
@@ -206,6 +218,9 @@ const EventDetailsPage = () => {
                   {lineIcons(stop.rerLines, rerIconByLine)}
                 </div>
               ))}
+              <div className="absolute top-3 right-3 z-10">
+                <AddToCalendar event={event} />
+              </div>
             </div>
           </div>
         </div>

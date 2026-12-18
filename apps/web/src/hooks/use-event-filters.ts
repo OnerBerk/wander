@@ -1,4 +1,4 @@
-import useFilterStore from '@/store/zustand/useFilterStore';
+import useFilterStore, { type PriceFilter } from '@/store/zustand/useFilterStore';
 import { EventPeriod, EventTag } from '@wander/types';
 import { useRef, useState } from 'react';
 
@@ -11,11 +11,28 @@ export const PERIOD_OPTIONS: { value: EventPeriod; label: string }[] = [
   { value: 'all', label: 'Tout' },
 ];
 
+export type { PriceFilter };
+
+export const PRICE_OPTIONS: { value: PriceFilter; label: string }[] = [
+  { value: 'free', label: 'Gratuit' },
+  { value: 'paid', label: 'Payant' },
+  { value: 'all', label: 'Tout' },
+];
+
 export const useEventFilters = () => {
-  const { eventPeriod, eventCategory, eventsEnabled, setEventPeriod, setEventCategory, setEventsEnabled } =
-    useFilterStore();
+  const {
+    eventPeriod,
+    eventPrice,
+    eventCategory,
+    eventsEnabled,
+    setEventPeriod,
+    setEventPrice,
+    setEventCategory,
+    setEventsEnabled,
+  } = useFilterStore();
 
   const [period, setPeriod] = useState<EventPeriod>(eventPeriod);
+  const [price, setPrice] = useState<PriceFilter>(eventPrice);
   const [tags, setTags] = useState<EventTag[]>(() => (eventsEnabled ? (eventCategory ?? []) : []));
   const [all, setAll] = useState(() => eventsEnabled && eventCategory === undefined);
   const [none, setNone] = useState(() => !eventsEnabled);
@@ -44,6 +61,11 @@ export const useEventFilters = () => {
     applyFilters(nextPeriod, tags, all, none);
   };
 
+  const handlePriceChange = (nextPrice: PriceFilter) => {
+    setPrice(nextPrice);
+    setEventPrice(nextPrice);
+  };
+
   const toggleTag = (tag: EventTag) => {
     const nextTags = tags.includes(tag) ? tags.filter((current) => current !== tag) : [...tags, tag];
     setAll(false);
@@ -66,5 +88,5 @@ export const useEventFilters = () => {
     scheduleCategoryApply(period, [], false, true);
   };
 
-  return { period, tags, all, none, handlePeriodChange, toggleTag, handleAll, handleNone };
+  return { period, price, tags, all, none, handlePeriodChange, handlePriceChange, toggleTag, handleAll, handleNone };
 };

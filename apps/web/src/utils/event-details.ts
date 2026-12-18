@@ -41,7 +41,16 @@ export const formatEventTime = (dateStart: string): string | null => {
 export const formatEventPrice = (priceType: PriceType | null, priceDetail: string | null): string | null => {
   if (priceType === 'free') return 'Gratuit';
   if (priceType !== 'paid') return null;
-  return priceDetail?.replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim() || 'Payant';
+  const text = priceDetail
+    ?.replace(/<[^>]*>/g, ' ')
+    .replace(/&nbsp;|&#160;|&#xa0;/gi, ' ')
+    .replace(/&amp;/gi, '&')
+    .replace(/&quot;/gi, '"')
+    .replace(/&#39;|&apos;/gi, "'")
+    .replace(/\s+/g, ' ')
+    .trim();
+
+  return text || 'Payant';
 };
 
 export const formatDistance = (meters: number): string =>
