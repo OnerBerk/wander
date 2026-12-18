@@ -5,10 +5,12 @@ import { EVENT_TAG_OPTIONS } from '@/constants/event-tag-options';
 import { useEventFilters } from '@/hooks/use-event-filters';
 import FilterBadge from '@/ui-components/filter-badge';
 import PeriodSelect from '@/ui-components/period-select';
+import PriceSelect from '@/ui-components/price-select';
 import { ChevronDown } from 'lucide-react';
 
 const FilterPanelList = () => {
-  const { period, tags, all, none, handlePeriodChange, toggleTag, handleAll, handleNone } = useEventFilters();
+  const { period, price, tags, all, none, handlePeriodChange, handlePriceChange, toggleTag, handleAll, handleNone } =
+    useEventFilters();
   const [open, setOpen] = useState(false);
 
   return (
@@ -50,6 +52,12 @@ const FilterPanelList = () => {
             <PeriodSelect
               value={period}
               onChange={handlePeriodChange}
+              chipColorClassName="border-white text-white"
+              chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
+            />
+            <PriceSelect
+              value={price}
+              onChange={handlePriceChange}
               chipColorClassName="border-white text-white"
               chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
             />

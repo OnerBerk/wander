@@ -8,12 +8,14 @@ import { useMapLayerFilters } from '@/hooks/use-map-layer-filters';
 import usePanelStore from '@/store/zustand/usePanelStore';
 import FilterBadge from '@/ui-components/filter-badge';
 import PeriodSelect from '@/ui-components/period-select';
+import PriceSelect from '@/ui-components/price-select';
 
 const FilterPanelMobile = () => {
   const titleId = useId();
   const isMap = Boolean(useMatch({ path: '/map', end: true }));
   const isPanelOpen = usePanelStore((state) => state.isPanelOpen);
-  const { period, tags, all, none, handlePeriodChange, toggleTag, handleAll, handleNone } = useEventFilters();
+  const { period, price, tags, all, none, handlePeriodChange, handlePriceChange, toggleTag, handleAll, handleNone } =
+    useEventFilters();
   const mapLayers = useMapLayerFilters();
   const mobileLayers = ['Vélib', 'Métro', 'Invaders'].flatMap((label) => {
     const layer = mapLayers.find((item) => item.label === label);
@@ -154,6 +156,13 @@ const FilterPanelMobile = () => {
               badge
               value={period}
               onChange={handlePeriodChange}
+              chipColorClassName="border-white text-white"
+              chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
+            />
+            <PriceSelect
+              badge
+              value={price}
+              onChange={handlePriceChange}
               chipColorClassName="border-white text-white"
               chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
             />

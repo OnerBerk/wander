@@ -6,9 +6,10 @@ import { EventData } from '@wander/types';
 export const useEvent = (id: string | undefined) => {
   const queryClient = useQueryClient();
   const eventPeriod = useFilterStore((state) => state.eventPeriod);
+  const eventPrice = useFilterStore((state) => state.eventPrice);
   const eventCategory = useFilterStore((state) => state.eventCategory);
   const serializedTags = eventCategory?.length ? eventCategory.join(',') : undefined;
-  const listKey = ['events', eventPeriod, serializedTags] as const;
+  const listKey = ['events', eventPeriod, eventPrice, serializedTags] as const;
 
   return useQuery({
     queryKey: ['event', id],

@@ -4,9 +4,11 @@ import NoMarker from '@/assets/markers/no-marker.webp';
 import AllMarker from '@/assets/markers/all-marker.webp';
 import FilterBadge from '@/ui-components/filter-badge';
 import PeriodSelect from '@/ui-components/period-select';
+import PriceSelect from '@/ui-components/price-select';
 
 const Filters: React.FC = () => {
-  const { period, tags, all, none, handlePeriodChange, toggleTag, handleAll, handleNone } = useEventFilters();
+  const { period, price, tags, all, none, handlePeriodChange, handlePriceChange, toggleTag, handleAll, handleNone } =
+    useEventFilters();
 
   return (
     <div className="flex w-full flex-col gap-4">
@@ -17,6 +19,12 @@ const Filters: React.FC = () => {
           <PeriodSelect
             value={period}
             onChange={handlePeriodChange}
+            chipColorClassName="border-white text-white"
+            chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
+          />
+          <PriceSelect
+            value={price}
+            onChange={handlePriceChange}
             chipColorClassName="border-white text-white"
             chipBackgroundStyle={{ backgroundImage: 'url(/bg-marine.webp)' }}
           />
